@@ -21,7 +21,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "firmware" / "app" / "Src" / "sensor"
+APP = ROOT / "firmware" / "app" / "Src" / "Bsp"
+LIB  = ROOT / "firmware" / "app" / "Src" / "Lib"
 
 R0, B, T0 = 100e3, 3950.0, 298.15
 VREF, ADC_FULL = 3.3, 4095
@@ -54,7 +55,7 @@ HARNESS = r"""
 #include <stdint.h>
 #include <stdlib.h>
 
-#include "ntc.h"
+#include "bsp_ntc.h"
 
 int main(void)
 {
@@ -154,7 +155,8 @@ def main() -> int:
             "gcc", "-std=c11", "-O1", "-Wall", "-Wextra",
             "-I", str(stub_inc),
             "-I", str(APP),
-            str(harness), str(APP / "ntc.c"), str(APP / "ntc_table.c"), str(shim),
+            "-I", str(LIB),
+            str(harness), str(APP / "bsp_ntc.c"), str(LIB / "lib_ntc_table.c"), str(shim),
             "-lm", "-o", str(exe),
         ]
         proc = subprocess.run(cmd, capture_output=True, text=True)

@@ -37,8 +37,11 @@ SUITE = [
     ("test_safety.py",      "安全闸门:每条判据的边界"),
     ("test_closed_loop.py", "闭环仿真:热模型 + 真实控制器"),
     ("test_ota_entry.py",   "OTA 入口:串口协议解析 + 复位链路"),
+    ("test_config_store.py", "配置存储:双备份轮换 + 掉电恢复"),
+    ("test_font_coverage.py", "字体覆盖:界面每个字都要有字形"),
     ("test_ui_config.py",   "界面配置:kk_ui 能否接受 App（黑屏排查）"),
     ("test_ui_layout.py",   "界面布局:渲染成位图 + 数字识别"),
+    ("test_ec11_decode.py", "编码器解码:方向、抖动与按键消抖"),
 ]
 
 

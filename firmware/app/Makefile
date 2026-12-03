@@ -72,30 +72,42 @@ APP_UI_METRICS ?= 0
 
 # ---------------------------------------------------------------- 编译选项
 
-UI_INC  = -IInc -I../common -ISrc -ISrc/sensor -ISrc/control -ISrc/hp_ui -ISrc/kk_ui/include \
-          -ISrc/kk_ui_demo/include -ISrc/kk_ui_demo/src \
-          -ISrc/kk_oled/include -ISrc/kk_oled/driver -ISrc/kk_oled/graphics
+# 分层 include 路径。只把"对外接口"目录暴露给上层,各层源文件自己的
+# 私有头不放进来 —— 这样跨层误引用在编译期就会失败,而不是靠约定。
+UI_INC  = -IInc -I../common -ISrc/Main \
+          -ISrc/App -ISrc/App/hp_ui \
+          -ISrc/Bsp \
+          -ISrc/Drv \
+          -ISrc/Lib -ISrc/Lib/fonts \
+          -ISrc/Lib/kk_ui/include \
+          -ISrc/Lib/kk_ui_demo/include -ISrc/Lib/kk_ui_demo/src \
+          -ISrc/Lib/kk_oled/include -ISrc/Lib/kk_oled/driver -ISrc/Lib/kk_oled/graphics
 
-APP_SRC = Src/main.c ../common/crc.c Src/i2c1.c Src/ui_port.c Src/input/ec11.c \
-          Src/sensor/ntc.c Src/sensor/ntc_table.c \
-          Src/control/heater.c Src/control/heater_hw.c \
-          Src/control/safety.c Src/control/controller.c \
-          Src/ota.c Src/uart_proto.c \
-          Src/kk_oled/graphics/kk_oled.c \
-          Src/kk_oled/graphics/kk_oled_draw.c \
-          Src/kk_oled/graphics/kk_oled_font.c \
-          Src/kk_oled/graphics/kk_oled_bitmap.c \
-          Src/kk_oled/driver/kk_oled_driver.c \
-          Src/kk_ui/src/kk_ui.c \
-          Src/kk_ui/src/kk_ui_anim.c \
-          Src/kk_ui/src/kk_ui_dialog.c \
-          Src/kk_ui/src/kk_ui_draw.c \
-          Src/kk_ui/src/kk_ui_home.c \
-          Src/kk_ui/src/kk_ui_menu.c \
-          Src/kk_ui/src/kk_ui_nav.c \
-          Src/kk_ui/src/kk_ui_page.c \
-          Src/hp_ui/hp_ui.c Src/hp_ui/hp_digits.c \
-          Src/kk_ui_demo/src/kk_ui_fonts.c
+# 分层源文件。依赖方向只允许:Lib <- Drv <- Bsp <- App <- Main。
+# Lib 不得引用其上层;Drv 只能碰寄存器;App 不碰寄存器。
+APP_SRC = Src/Main/main.c ../common/crc.c \
+          Src/Lib/lib_ec11.c Src/Lib/lib_ntc_table.c \
+          Src/Lib/fonts/kk_fonts.c \
+          Src/Lib/kk_oled/graphics/kk_oled.c \
+          Src/Lib/kk_oled/graphics/kk_oled_draw.c \
+          Src/Lib/kk_oled/graphics/kk_oled_font.c \
+          Src/Lib/kk_oled/graphics/kk_oled_bitmap.c \
+          Src/Lib/kk_oled/driver/kk_oled_driver.c \
+          Src/Lib/kk_ui/src/kk_ui.c \
+          Src/Lib/kk_ui/src/kk_ui_anim.c \
+          Src/Lib/kk_ui/src/kk_ui_dialog.c \
+          Src/Lib/kk_ui/src/kk_ui_draw.c \
+          Src/Lib/kk_ui/src/kk_ui_home.c \
+          Src/Lib/kk_ui/src/kk_ui_menu.c \
+          Src/Lib/kk_ui/src/kk_ui_nav.c \
+          Src/Lib/kk_ui/src/kk_ui_page.c \
+          Src/Drv/drv_i2c1.c Src/Drv/drv_uart1.c \
+          Src/Drv/drv_flash.c Src/Drv/drv_bkp.c \
+          Src/Bsp/bsp_system.c Src/Bsp/bsp_display.c \
+          Src/Bsp/bsp_ntc.c Src/Bsp/bsp_heater.c \
+          Src/App/app_config.c Src/App/app_ota.c Src/App/uart_proto.c \
+          Src/App/heater.c Src/App/safety.c Src/App/controller.c \
+          Src/App/hp_ui/hp_ui.c Src/App/hp_ui/hp_digits.c Src/App/hp_ui/hp_text.c
 
 DEFS = $(INPUT_DEFS) -DKK_UI_REFRESH_MODE=0 \
        -DKK_UI_FRAME_INTERVAL_MS=$(UI_FRAME_MS) \

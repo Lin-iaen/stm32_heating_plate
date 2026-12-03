@@ -17,7 +17,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CTRL = ROOT / "firmware" / "app" / "Src" / "control"
+CTRL = ROOT / "firmware" / "app" / "Src" / "App"
+BSP  = ROOT / "firmware" / "app" / "Src" / "Bsp"
 
 HALF_MS = 10
 WINDOW_HALVES = 100
@@ -184,7 +185,9 @@ def main() -> int:
         exe = tmp / "heater_test"
 
         cmd = ["gcc", "-std=c11", "-O1", "-Wall", "-Wextra",
-               "-I", str(CTRL), str(src), str(CTRL / "heater.c"),
+               "-I", str(CTRL),
+               "-I", str(ROOT / "firmware" / "app" / "Src" / "Lib"),
+               str(src), str(CTRL / "heater.c"),
                "-o", str(exe)]
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:

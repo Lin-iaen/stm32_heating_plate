@@ -14,7 +14,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CTRL = ROOT / "firmware" / "app" / "Src" / "control"
+CTRL = ROOT / "firmware" / "app" / "Src" / "App"
+BSP  = ROOT / "firmware" / "app" / "Src" / "Bsp"
 
 HARNESS = r"""
 #include <stdio.h>
@@ -205,7 +206,8 @@ def main() -> int:
 
         cmd = ["gcc", "-std=c11", "-O1", "-Wall", "-Wextra",
                "-I", str(CTRL),
-               "-I", str(ROOT / "firmware" / "app" / "Src" / "sensor"),
+               "-I", str(ROOT / "firmware" / "app" / "Src" / "Bsp"),
+               "-I", str(ROOT / "firmware" / "app" / "Src" / "Lib"),
                str(src), str(CTRL / "safety.c"), "-o", str(exe)]
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:

@@ -18,9 +18,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "firmware" / "app" / "Src"
-HPUI = APP / "hp_ui"
+COMMON = ROOT / "firmware" / "common"
+HPUI = APP / "App" / "hp_ui"
 
 W, H = 128, 32
+
+FLASH_LAYOUT_STUB = '#ifndef FLASH_LAYOUT_H\n#define FLASH_LAYOUT_H\n\n/*\n * 主机测试专用的 flash_layout.h 桩。\n *\n * 真实的 flash_layout.h 把配置页定在 0x0800FC00 —— 那是 STM32 的\n * 物理地址,在 x86 上解引用必然段错误。这个桩把配置页换成一个\n * 进程内数组,让 config.c 的存储逻辑能原样跑在主机上。\n *\n * 桩目录必须排在项目 include 路径之前,否则会被真实头文件盖掉,\n * 症状就是运行时段错误在 config_page_addr() 里。\n */\n#include <stdint.h>\n\n#define CONFIG_PAGE_SIZE 1024U\n\nuintptr_t host_config_page_base(void);\n\nstatic inline uintptr_t config_page_addr(void)\n{\n    return host_config_page_base();\n}\n\n#endif /* FLASH_LAYOUT_H */\n'
 
 HARNESS = r"""
 #include <stdio.h>
@@ -33,6 +36,38 @@ HARNESS = r"""
 #include "kk_oled.h"
 #include "kk_ui_font.h"
 
+/* ---- 配置存储的主机 flash 桩 ----
+ *
+ * config.c 在 CONFIG_HOST_TEST 下把三个 flash 原语交给测试提供。
+ * 这里用一块静态数组冒充配置页,并模拟 F1 的两个硬约束:
+ *   擦除:整页变 0xFF
+ *   编程:只能 1→0(写入值与已有值相与)
+ *
+ * 不模拟这两条,"重复保存"和"写了一半"的 bug 在主机上根本
+ * 暴露不出来,测试就白做了。
+ */
+static uint8_t g_cfg_page[1024];
+
+static void cfg_page_reset(void) { memset(g_cfg_page, 0xFF, sizeof(g_cfg_page)); }
+
+uintptr_t host_config_page_base(void) { return (uintptr_t)g_cfg_page; }
+
+bool host_flash_erase_page(void)
+{
+    memset(g_cfg_page, 0xFF, sizeof(g_cfg_page));
+    return true;
+}
+
+bool host_flash_write(uint32_t offset, const uint8_t *data, uint32_t len)
+{
+    if (offset + len > sizeof(g_cfg_page)) return false;
+    for (uint32_t i = 0; i < len; ++i) {
+        g_cfg_page[offset + i] &= data[i];
+    }
+    return true;
+}
+
+
 /* ---- 桩:把绘制记录到 128×32 位图 ---- */
 static uint8_t g_fb[32][128];
 static uint8_t g_cur_clip_x0, g_cur_clip_x1;
@@ -42,6 +77,28 @@ void OLED_ResetClipWindow(void) { g_cur_clip_x0 = 0; g_cur_clip_x1 = 127; }
 void OLED_SetDrawMode(OLED_DrawMode m) { (void)m; }
 void OLED_SetBackgroundMode(OLED_BackgroundMode m) { (void)m; }
 void OLED_SetFont(const uint8_t *f) { (void)f; }
+
+/* ---- 新增依赖的桩 ---- */
+/* 亮度:记录最后一次写入的对比度,方便断言"设置真的落到屏幕上了" */
+static uint8_t g_last_contrast;
+static int     g_contrast_calls;
+OLED_Status OLED_SetContrast(uint8_t value)
+{
+    g_last_contrast = value;
+    g_contrast_calls++;
+    return OLED_OK;
+}
+/* 导航:记录最后一次目标页 */
+static KK_UI_PageId g_last_nav_page;
+static int           g_nav_calls;
+KK_UI_Status KK_UI_NavigateTo(KK_UI_PageId page, uint32_t now)
+{
+    (void)now;
+    g_last_nav_page = page;
+    g_nav_calls++;
+    return KK_UI_OK;
+}
+
 void OLED_SetFontDirection(OLED_Rotation r) { (void)r; }
 void OLED_SetFontPosition(OLED_FontPosition p) { (void)p; }
 void OLED_SetFontRefHeight(OLED_FontRefHeight r) { (void)r; }
@@ -322,17 +379,25 @@ int main(void)
 def build(td: Path) -> Path:
     src = td / "harness.c"
     src.write_text(HARNESS, encoding="utf-8")
+    td.joinpath("flash_layout.h").write_text(FLASH_LAYOUT_STUB, encoding="utf-8")
     exe = td / "ui_test"
     cmd = ["gcc", "-std=c11", "-O1", "-Wall",
-           "-I", str(APP), "-I", str(HPUI), "-I", str(APP / "sensor"),
-           "-I", str(APP / "control"),
-           "-I", str(APP / "kk_ui" / "include"),
-           "-I", str(APP / "kk_oled" / "include"),
-           "-I", str(APP / "kk_ui_demo" / "include"),
+           "-I", str(td),    # 桩 flash_layout.h 必须优先于 common
+           "-I", str(APP), "-I", str(COMMON), "-I", str(HPUI),
+           "-I", str(APP / "Bsp"),
+           "-I", str(APP / "App"),
+           "-I", str(APP / "Drv"), "-I", str(APP / "Lib"),
+           "-I", str(APP / "Lib" / "fonts"),
+           "-I", str(APP / "Lib" / "kk_ui" / "include"),
+           "-I", str(APP / "Lib" / "kk_oled" / "include"),
+           "-I", str(APP / "Lib" / "kk_ui_demo" / "include"),
+           "-DCONFIG_HOST_TEST",
            str(src), str(HPUI / "hp_ui.c"), str(HPUI / "hp_digits.c"),
-           str(APP / "control" / "safety.c"),
-           str(APP / "control" / "controller.c"),
-           str(APP / "kk_ui_demo" / "src" / "kk_ui_fonts.c"),
+           str(HPUI / "hp_text.c"), str(APP / "App" / "app_config.c"),
+           str(COMMON / "crc.c"),
+           str(APP / "App" / "safety.c"),
+           str(APP / "App" / "controller.c"),
+           str(APP / "Lib" / "fonts" / "kk_fonts.c"),
            "-o", str(exe)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:

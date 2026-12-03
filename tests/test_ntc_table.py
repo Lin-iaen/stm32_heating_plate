@@ -17,7 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "firmware" / "app" / "Src" / "sensor"
+APP = ROOT / "firmware" / "app" / "Src" / "Bsp"
+LIB  = ROOT / "firmware" / "app" / "Src" / "Lib"
 
 # 物理常数,必须与 tools/gen_ntc_table.py 一致
 R0 = 100e3
@@ -67,7 +68,7 @@ def analytic_temp(code: float, series: float) -> float:
 
 def parse_table_c() -> dict[str, list[int]]:
     """从生成的 ntc_table.c 里把三张表读出来。"""
-    text = (APP / "ntc_table.c").read_text(encoding="utf-8")
+    text = (LIB / "lib_ntc_table.c").read_text(encoding="utf-8")
     tables: dict[str, list[int]] = {}
     for name in ("cold", "mid", "hot"):
         m = re.search(
@@ -83,7 +84,7 @@ def parse_table_c() -> dict[str, list[int]]:
 
 def parse_header_consts() -> dict[str, int]:
     """从 ntc.h 读表长、code 端点与末段跨度常量。"""
-    text = (APP / "ntc.h").read_text(encoding="utf-8")
+    text = (ROOT / "firmware" / "app" / "Src" / "Lib" / "lib_ntc.h").read_text(encoding="utf-8")
     out: dict[str, int] = {}
     for name in ("COLD", "MID", "HOT"):
         for field in ("COUNT", "CODE_LO", "CODE_HI", "LAST_SPAN"):
@@ -196,7 +197,7 @@ def main() -> int:
 
     # ---- 5. 故障判据 ----
     # 这些阈值写死在 ntc.c 里,测试同时校验头文件注释与行为一致
-    ntc_c = (APP / "ntc.c").read_text(encoding="utf-8")
+    ntc_c = (APP / "bsp_ntc.c").read_text(encoding="utf-8")
     m_open = re.search(r"#define\s+NTC_OPEN_CODE\s+(\d+)u?", ntc_c)
     m_short = re.search(r"#define\s+NTC_SHORT_CODE\s+(\d+)u?", ntc_c)
     r.check(m_open is not None, "ntc.c 里找不到 NTC_OPEN_CODE")

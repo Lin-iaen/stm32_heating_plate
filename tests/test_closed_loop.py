@@ -21,7 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "firmware" / "app" / "Src"
-CTRL = APP / "control"
+CTRL = APP / "App"
+BSP  = APP / "Bsp"
 
 # ---- 热模型参数 ----
 #
@@ -113,7 +114,8 @@ class Sim:
 
         cmd = ["gcc", "-std=c11", "-O1", "-Wall",
                "-I", str(CTRL),
-               "-I", str(APP / "sensor"),
+               "-I", str(BSP),
+               "-I", str(APP / "Lib"),
                str(src), str(CTRL / "controller.c"),
                str(CTRL / "safety.c"), "-o", str(exe)]
         proc = subprocess.run(cmd, capture_output=True, text=True)

@@ -88,8 +88,18 @@ USART_Stub g_usart;
 GPIO_Stub  g_gpioa;
 RCC_Stub   g_rcc;
 
-/* uart_proto.c 定义了 USART1_IRQHandler;测试不触发中断,
- * 但仍需要 main 之外不冲突。这里不需要额外定义。 */
+/*
+ * 驱动层桩。
+ *
+ * 解析器现在完全不碰寄存器(寄存器操作在 Drv/drv_uart1.c),所以这里
+ * 只需要提供三个符号,环 形缓冲用内存数组冒充。这正是分层的收益:
+ * App 层可以在 PC 上编译,测试直接驱动真实的解析状态机。
+ */
+bool drv_uart1_read(uint8_t *out) { (void)out; return false; }
+void drv_uart1_putc(uint8_t c) { (void)c; }
+uint32_t drv_uart1_overflow_count(void) { return 0u; }
+void drv_uart1_init(void) { }
+void drv_system_reset(void) { }
 
 /* ---- OTA 桩 ---- */
 static uint32_t g_ota_calls;
@@ -295,23 +305,34 @@ int main(void)
 def static_checks() -> list:
     """ota.c 的复位路径与 main.c 的接线(主机上跑不了 NVIC_SystemReset)。"""
     fails = []
-    ota_c = (APP / "ota.c").read_text(encoding="utf-8")
+    ota_c = (APP / "App" / "app_ota.c").read_text(encoding="utf-8")
     for need, why in [
-        ("NVIC_SystemReset", "复位进 bootloader"),
         ("OTA_MAGIC", "写 bootloader 认的标志"),
-        ("PWR_CR_DBP", "解除备份域写保护"),
-        ("RCC_APB1ENR_BKPEN", "使能 BKP 时钟"),
+        ("drv_bkp_set_flag", "把标志交给 BKP 驱动写入"),
+        ("drv_system_reset", "复位进 bootloader"),
     ]:
         if need not in ota_c:
             fails.append(f"ota.c 缺少 {need}({why})")
 
-    main_c = (APP / "main.c").read_text(encoding="utf-8")
+    # 备份域寄存器操作已下沉到 Drv/drv_bkp.c。断言要跟着代码走,
+    # 否则这次分层会把护栏变成"检查一个已经不存在的实现"。
+    bkp_c = (APP / "Drv" / "drv_bkp.c").read_text(encoding="utf-8")
+    for need, why in [
+        ("PWR_CR_DBP", "解除备份域写保护"),
+        ("RCC_APB1ENR_BKPEN", "使能 BKP 时钟"),
+        ("BKP->DR1", "写 bootloader 认的标志寄存器"),
+        ("NVIC_SystemReset", "硬件复位"),
+    ]:
+        if need not in bkp_c:
+            fails.append(f"drv_bkp.c 缺少 {need}({why})")
+
+    main_c = (APP / "Main" / "main.c").read_text(encoding="utf-8")
     if "uart_proto_init" not in main_c:
         fails.append("main.c 没有初始化串口 —— OTA 入口不存在")
     if "uart_proto_poll" not in main_c:
         fails.append("main.c 没有轮询串口 —— 收到命令也不会处理")
 
-    up_c = (APP / "uart_proto.c").read_text(encoding="utf-8")
+    up_c = (APP / "App" / "uart_proto.c").read_text(encoding="utf-8")
     if "APP_OTA_START" not in up_c:
         fails.append("uart_proto.c 不认识 APP_OTA_START")
     if "uart_proto_feed" not in up_c:
@@ -332,9 +353,21 @@ def static_checks() -> list:
     # ---- 回归:必须显式清 CR2/CR3 ----
     #
     # 少了这两行,从 bootloader 跳过来时残留的停止位配置会让接收
-    # 全部变成 0xAA 乱码。
-    if "CR2 = 0" not in up_c or "CR3 = 0" not in up_c:
-        fails.append("uart_proto.c 没有显式清 CR2/CR3")
+    # 全部变成 0xAA 乱码。寄存器操作现在在 Drv/drv_uart1.c。
+    uart_drv = (APP / "Drv" / "drv_uart1.c").read_text(encoding="utf-8")
+    if "CR2 = 0" not in uart_drv or "CR3 = 0" not in uart_drv:
+        fails.append("drv_uart1.c 没有显式清 CR2/CR3")
+
+    # ---- 回归:初始化顺序必须与 bootloader 一致 ----
+    #
+    # 顺序:开时钟 → 配 GPIO → CR1/CR2/CR3 清零 → 读 SR 再读 DR
+    # → 写 BRR → 使能 → NVIC。任何重排都可能让接收变成 0xAA 乱码。
+    order = ["RCC->APB2ENR", "GPIOA->CRH", "USART1->CR1 = 0",
+             "(void)USART1->SR", "USART1->BRR", "USART1_IRQn"]
+    pos = [uart_drv.find(tok) for tok in order]
+    if any(p < 0 for p in pos) or pos != sorted(pos):
+        fails.append("drv_uart1.c 的 USART1 初始化顺序被改变了 —— "
+                     "bootloader 验证过的顺序不能重排")
 
     # ---- 回归:必须有发送静默延时 ----
     if "UART_TX_SETTLE_MS" not in up_c:
@@ -356,9 +389,13 @@ def main() -> int:
 
         cmd = ["gcc", "-std=c11", "-O1", "-Wall", "-Wextra",
                "-I", str(shim),
-               "-I", str(COMMON), "-I", str(APP),
+               "-I", str(COMMON), "-I", str(APP), "-I", str(APP / "App"),
+               "-I", str(APP / "Drv"), "-I", str(APP / "Lib"),
+               "-I", str(APP / "Lib" / "kk_ui" / "include"),
+               "-I", str(APP / "Lib" / "kk_oled" / "include"),
+               "-I", str(APP / "Lib" / "kk_ui_demo" / "include"),
                str(tmp / "harness.c"),
-               str(APP / "uart_proto.c"),
+               str(APP / "App" / "uart_proto.c"),
                str(COMMON / "crc.c"),
                "-o", str(exe)]
         proc = subprocess.run(cmd, capture_output=True, text=True)
