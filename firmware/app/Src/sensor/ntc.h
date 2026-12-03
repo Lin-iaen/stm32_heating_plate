@@ -40,20 +40,20 @@
  * 查表元数据。这三个由 tools/gen_ntc_table.py 与表数据同源生成,
  * 手改会与 ntc_table.c 失配 —— 改档位参数请改生成脚本再重跑。
  */
-#define NTC_TABLE_COLD_COUNT   99u
-#define NTC_TABLE_COLD_CODE_LO 607u
-#define NTC_TABLE_COLD_CODE_HI 3736u
-#define NTC_TABLE_MID_COUNT    84u
-#define NTC_TABLE_MID_CODE_LO  892u
-#define NTC_TABLE_MID_CODE_HI  3544u
-#define NTC_TABLE_HOT_COUNT    94u
-#define NTC_TABLE_HOT_CODE_LO  547u
-#define NTC_TABLE_HOT_CODE_HI  3515u
-/* 末段跨度:最后两项之间可能不足一个完整步长,必须显式给出。
- * 运行时不能用 code_hi 反推 —— 见 ntc.c 的注释。 */
-#define NTC_TABLE_COLD_LAST_SPAN 25u
-#define NTC_TABLE_MID_LAST_SPAN  28u
-#define NTC_TABLE_HOT_LAST_SPAN  24u
+/* === 查表常量:BEGIN 自动生成,勿手改 === */
+#define NTC_TABLE_COLD_COUNT   100u
+#define NTC_TABLE_MID_COUNT   85u
+#define NTC_TABLE_HOT_COUNT   94u
+#define NTC_TABLE_COLD_CODE_LO 560u
+#define NTC_TABLE_COLD_CODE_HI 3704u
+#define NTC_TABLE_MID_CODE_LO 834u
+#define NTC_TABLE_MID_CODE_HI 3502u
+#define NTC_TABLE_HOT_CODE_LO 547u
+#define NTC_TABLE_HOT_CODE_HI 3515u
+#define NTC_TABLE_COLD_LAST_SPAN 8u
+#define NTC_TABLE_MID_LAST_SPAN 12u
+#define NTC_TABLE_HOT_LAST_SPAN 24u
+/* === 查表常量:END === */
 
 /** 量程档位。数值顺序即切换顺序,不要随意重排。 */
 typedef enum {

@@ -27,12 +27,20 @@ VREF = 3.3
 ADC_FULL = 4095
 STEP = 32
 
-# 每档的串联电阻,必须与 ntc.c 的 k_tables 一致
-SERIES = {
-    "COLD": 91e3 + 9.1e3 + 1e3,
-    "MID": 9.1e3 + 1e3,
-    "HOT": 1e3,
-}
+# 每档的串联电阻。
+#
+# 从生成器导入,不在这里重复写一遍 —— 之前两边各写一份,改硬件参数
+# 时只改了生成器,测试就拿旧值去校验新表,报出一堆"表值偏差 7.68°C"
+# 的假失败。参数只有一个来源,是这类错误的根本解法。
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_ntc_table as _gen  # noqa: E402
+
+SERIES = {name: series for name, series, _lo, _hi in _gen.RANGES}
+
+# 同时核对生成器的物理常数与本地定义一致,防止改了生成器没改这里
+assert _gen.R0 == R0, f"R0 不一致: {_gen.R0} vs {R0}"
+assert _gen.B == B, f"B 不一致: {_gen.B} vs {B}"
+assert _gen.STEP == STEP, f"STEP 不一致: {_gen.STEP} vs {STEP}"
 
 # 插值误差预算(°C)。
 #

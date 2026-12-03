@@ -26,7 +26,15 @@ APP = ROOT / "firmware" / "app" / "Src" / "sensor"
 R0, B, T0 = 100e3, 3950.0, 298.15
 VREF, ADC_FULL = 3.3, 4095
 
-SERIES = {"COLD": 101100.0, "MID": 10100.0, "HOT": 1000.0}
+# 串联电阻从生成器导入,不在各测试里各写一份。
+#
+# 之前 test_ntc_table.py 和本文件各硬编码了一套 91k/9.1k 的值,
+# 改硬件参数时只改了生成器,两个测试就拿旧值去校验新表,
+# 报出几千项"偏差 2.8°C"的假失败。参数只有一个来源。
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_ntc_table as _gen  # noqa: E402
+
+SERIES = {name: float(series) for name, series, _lo, _hi in _gen.RANGES}
 RANGE_ENUM = {"COLD": 0, "MID": 1, "HOT": 2}
 
 # 与固件一致的容差:整数插值 + 0.1°C 表值,实测最大 0.11°C
