@@ -72,7 +72,7 @@ APP_UI_METRICS ?= 0
 
 # ---------------------------------------------------------------- 编译选项
 
-UI_INC  = -IInc -I../common -ISrc -ISrc/sensor -ISrc/control -ISrc/kk_ui/include \
+UI_INC  = -IInc -I../common -ISrc -ISrc/sensor -ISrc/control -ISrc/hp_ui -ISrc/kk_ui/include \
           -ISrc/kk_ui_demo/include -ISrc/kk_ui_demo/src \
           -ISrc/kk_oled/include -ISrc/kk_oled/driver -ISrc/kk_oled/graphics
 
@@ -93,7 +93,7 @@ APP_SRC = Src/main.c ../common/crc.c Src/i2c1.c Src/ui_port.c Src/input/ec11.c \
           Src/kk_ui/src/kk_ui_menu.c \
           Src/kk_ui/src/kk_ui_nav.c \
           Src/kk_ui/src/kk_ui_page.c \
-          Src/kk_ui_demo/src/kk_ui_app.c \
+          Src/hp_ui/hp_ui.c Src/hp_ui/hp_digits.c \
           Src/kk_ui_demo/src/kk_ui_fonts.c
 
 DEFS = $(INPUT_DEFS) -DKK_UI_REFRESH_MODE=0 \

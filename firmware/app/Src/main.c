@@ -42,6 +42,7 @@
 #include "control/heater.h"
 #include "control/safety.h"
 #include "control/controller.h"
+#include "hp_ui.h"
 
 /* ================= 系统时钟与 SysTick ================= */
 
@@ -274,6 +275,62 @@ static void heater_poll(uint32_t now_ms)
     heater_tick(&s_heater);
 }
 
+/* ================= 界面数据同步与命令处理 ================= */
+
+/**
+ * 把业务状态推给 UI,并处理 UI 发回的命令。
+ *
+ * 每 100ms 更新一次与温度同频:更快的更新对眼睛没有意义
+ * (32 行屏上一位数字的变化已经足够显眼),只会白占 I2C 带宽 ——
+ * 整屏 512 字节在 400kHz 下要 13ms,60ms 一帧的话占 22%。
+ */
+static void ui_data_poll(uint32_t now_ms)
+{
+    static uint32_t next_ms = 0u;
+    hp_ui_data_t d;
+    hp_ui_cmd_t  cmd;
+
+    /* 命令处理不受 100ms 节流限制:用户按了"停止"要立刻响应。 */
+    cmd = hp_ui_take_cmd();
+    switch (cmd) {
+    case HP_UI_CMD_START_CONSTANT:
+        ctrl_start_constant(&s_ctrl, hp_ui_target_dc(), now_ms);
+        break;
+    case HP_UI_CMD_START_REFLOW:
+        ctrl_start_reflow(&s_ctrl, now_ms);
+        break;
+    case HP_UI_CMD_STOP:
+        ctrl_stop(&s_ctrl);
+        heater_disable(&s_heater);
+        break;
+    case HP_UI_CMD_CLEAR_FAULT:
+        /* 清除安全锁存。注意 safety_reset 会让 have_sample=false,
+         * 必须等到下一次有效采样才重新放行 —— 这是有意的,
+         * 防止故障仍在时被立刻放行加热。 */
+        safety_reset(&s_safety);
+        break;
+    case HP_UI_CMD_NONE:
+    default:
+        break;
+    }
+
+    if ((int32_t)(now_ms - next_ms) < 0) return;
+    next_ms = now_ms + 100u;
+
+    d.temp_dc        = s_temp_dc;
+    d.temp_valid     = s_temp_valid ? true : false;
+    d.mode           = s_ctrl.mode;
+    d.stage          = s_ctrl.stage;
+    d.setpoint_dc    = s_ctrl.setpoint_dc;
+    d.target_dc      = hp_ui_target_dc();
+    d.duty           = s_ctrl.output;
+    d.progress_pct   = s_ctrl.progress_pct;
+    d.heating        = (s_ctrl.output > 0) ? true : false;
+    d.safety_latched = s_safety.latched;
+    d.fault          = s_safety.fault;
+    hp_ui_set_data(&d);
+}
+
 int main(void)
 {
     /*
@@ -310,8 +367,9 @@ int main(void)
     for (;;) {
         iwdg_feed();
 
-        ui_port_step(g_ticks);    /* 采样输入,再画一帧 */
         temp_poll(g_ticks);       /* 每 100ms 读一次温度 */
+        ui_data_poll(g_ticks);    /* 业务状态推给 UI,处理 UI 命令 */
+        ui_port_step(g_ticks);    /* 采样输入,再画一帧 */
         control_poll(g_ticks);    /* 每 1s 跑一次安全判定与控制 */
         heater_poll(g_ticks);     /* 每 1ms 推进一次半周期节拍 */
 

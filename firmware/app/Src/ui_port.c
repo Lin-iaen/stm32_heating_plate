@@ -10,7 +10,7 @@
 #include "i2c1.h"
 #include "kk_oled.h"
 #include "kk_oled_driver.h"
-#include "kk_ui_app.h"
+#include "hp_ui.h"
 #include "kk_ui_font.h"
 #include "platform.h"
 #include "stm32f1_reg.h"
@@ -303,9 +303,13 @@ int ui_port_init(void)
         return -2;
     }
 
-    /* Documented order: OLED first, then application state, then the UI. */
-    KK_UI_AppReset(g_ticks);
-    if (KK_UI_Init(KK_UI_AppGet()) != KK_UI_OK) {
+    /*
+     * 调用顺序是 kk_ui 明确要求的:OLED 先初始化,再初始化应用状态,
+     * 最后才能把 App 交给导航框架。hp_ui_init() 必须在 KK_UI_Init()
+     * 之前 —— 后者会立即读 App 里的页面表并绘制第一帧。
+     */
+    hp_ui_init();
+    if (KK_UI_Init(hp_ui_app()) != KK_UI_OK) {
         return -3;
     }
 
@@ -382,7 +386,6 @@ void ui_port_step(uint32_t now_ms)
 #endif
 #endif
 
-    KK_UI_AppUpdate(now_ms);
 #if APP_UI_METRICS
     {
         uint32_t t0 = cycles_now();
@@ -401,7 +404,11 @@ void ui_port_step(uint32_t now_ms)
 #else
     s_last_status = KK_UI_Update(now_ms, input);
 #endif
-    KK_UI_AppProcessEvents();
+    /*
+     * 把 kk_ui 的事件队列翻译成业务命令。放在 UI 更新之后,
+     * 这样本帧产生的动作下一帧就能从 hp_ui_take_cmd() 取到。
+     */
+    hp_ui_process_events();
 }
 
 #if APP_UI_METRICS

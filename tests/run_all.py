@@ -24,6 +24,7 @@ SUITE = [
     ("test_heater.py",      "加热分配:精度与均匀性"),
     ("test_safety.py",      "安全闸门:每条判据的边界"),
     ("test_closed_loop.py", "闭环仿真:热模型 + 真实控制器"),
+    ("test_ui_layout.py",   "界面布局:渲染成位图 + 数字识别"),
 ]
 
 
