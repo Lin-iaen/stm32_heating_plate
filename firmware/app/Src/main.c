@@ -38,6 +38,7 @@
 #include "crc.h"
 #include "platform.h"
 #include "ui_port.h"
+#include "sensor/ntc.h"
 
 /* ================= 系统时钟与 SysTick ================= */
 
@@ -148,6 +149,47 @@ static void heater_pin_force_off(void)
 
 /* ================= 主 ================= */
 
+/* ================= 温度采集 ================= */
+
+/*
+ * 采样周期。
+ *
+ * 下限由热惯性决定:整机 τ ≈ 26 s,每 250 ms 采一次相当于把时间常数
+ * 切成一百份,分辨率远超需要。上限由超温响应的要求决定:从 265°C
+ * 硬切断到实际断电必须在 200 ms 内完成,而超温判据依赖最新读数,
+ * 所以采样周期不能超过 200 ms,取 100 ms 留一倍余量。
+ */
+#define TEMP_SAMPLE_MS 100u
+
+/* 最近一次有效读数,0.1°C。故障时保持上次值但置 s_temp_valid=0。 */
+static int16_t  s_temp_dc    = 0;
+static uint8_t  s_temp_valid = 0u;
+static ntc_status_t s_ntc_status = NTC_ERR_OUT_OF_TABLE;
+
+static void temp_poll(uint32_t now_ms)
+{
+    static uint32_t next_ms = 0u;
+    ntc_sample_t s;
+
+    if ((int32_t)(now_ms - next_ms) < 0) return;
+    next_ms = now_ms + TEMP_SAMPLE_MS;
+
+    s = ntc_read();
+    s_ntc_status = s.status;
+    if (s.status == NTC_OK) {
+        s_temp_dc    = s.temp_dc;
+        s_temp_valid = 1u;
+    } else {
+        /*
+         * 读数故障时不清零 s_temp_dc,而是打上无效标记。
+         * 理由:屏上显示 0°C 会让人误以为"凉了,可以摸",而实际可能
+         * 正在加热;显示上次值加故障标记才是诚实的。是否加热由
+         * 上层用 s_ntc_status 决定,不看这个温度值。
+         */
+        s_temp_valid = 0u;
+    }
+}
+
 int main(void)
 {
     /*
@@ -155,7 +197,7 @@ int main(void)
      *   1. IWDG 先启动 —— 后面的初始化本身也可能挂死(I2C 从设备拉低总线
      *      是常见例子),那时还没有任何保护。
      *   2. PA8 立刻压到低 —— 在碰任何其它外设之前完成。
-     *   3. 再初始化 UI。UI 失败不影响安全,只影响可观测性。
+     *   3. 再初始化 UI 与传感器。它们失败不影响安全,只影响可观测性。
      */
     iwdg_start();
     heater_pin_force_off();
@@ -168,10 +210,14 @@ int main(void)
      */
     (void)ui_port_init();
 
+    /* 传感器不在这里初始化:ntc_read() 首次调用时自己完成,
+     * 这样即使 GPIO 初始化失败也只是返回故障码,不会让 main 卡住。 */
+
     for (;;) {
         iwdg_feed();
 
         ui_port_step(g_ticks);   /* 采样输入,再画一帧 */
+        temp_poll(g_ticks);      /* 每 100ms 读一次温度 */
 
         /*
          * PC13 心跳:每 2 秒两次短闪,与 bootloader 和诊断固件的节奏一致,
