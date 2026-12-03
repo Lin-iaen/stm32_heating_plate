@@ -40,6 +40,8 @@
 #include "ui_port.h"
 #include "sensor/ntc.h"
 #include "control/heater.h"
+#include "control/safety.h"
+#include "control/controller.h"
 
 /* ================= 系统时钟与 SysTick ================= */
 
@@ -191,9 +193,80 @@ static void temp_poll(uint32_t now_ms)
     }
 }
 
-/* ================= 加热控制 ================= */
+/* ================= 加热与安全 ================= */
 
-static heater_t s_heater;
+static heater_t      s_heater;
+static safety_state_t s_safety;
+static ctrl_state_t   s_ctrl;
+
+/*
+ * 控制周期。1 Hz 与热时间常数(τ ≈ C·Rth ≈ 31 s)匹配:
+ * 把 31 秒切成 31 份,足够细;再快没有好处,只会让整数积累误差放大。
+ */
+#define CTRL_PERIOD_MS 1000u
+
+/*
+ * 加热使能总开关。
+ *
+ * **当前为 0**:高压段(BT138、MOC3041、R16/R17/R18/R24、C18)未装配,
+ * 也没有 220V 可用。打开它需要同时满足:
+ *   - 高压段装配完成并检查过
+ *   - NTC 三档实测通过(量程切换、断线检测都验证过)
+ *   - 空载与轻载下用示波器确认过 PA8 波形与过零触发行为
+ *
+ * 这个开关是编译期的,不是运行期的运行时变量 —— 避免"忘了关"。
+ */
+#define HEATER_OUTPUT_ENABLED 0
+
+static void control_poll(uint32_t now_ms)
+{
+    static uint32_t next_ms = 0u;
+    bool allow;
+    int32_t duty;
+
+    if ((int32_t)(now_ms - next_ms) < 0) return;
+    next_ms = now_ms + CTRL_PERIOD_MS;
+
+    /*
+     * 顺序是有意的,不能调换:
+     *
+     *   安全层判定  →  控制器算占空比  →  加热器执行
+     *
+     * 控制器拿到的 allow_heat 来自安全层,而加热器的输出还要再过
+     * 一次安全层 —— 两道检查。第二道防的是"控制器自己有 bug 但
+     * 安全层已经否决"的情况,因为 safety_is_clear() 是纯读函数,
+     * 再问一次不会改变状态。
+     */
+    {
+        ntc_sample_t s;
+        /* 重新构造一份采样交给安全层:temp_poll 里已经读过,
+         * 这里用同一份数据。s_ntc_status 与 s_temp_dc 是一致的。 */
+        s.temp_dc = s_temp_dc;
+        s.status  = s_ntc_status;
+        s.raw     = 0;
+        s.range   = NTC_RANGE_COLD;
+        allow = safety_evaluate(&s_safety, now_ms, &s);
+    }
+
+    duty = ctrl_update(&s_ctrl, now_ms, s_temp_dc, allow);
+
+    /* 第二道检查:安全层否决时无论控制器给出什么都关断。
+     * 注意这里用 s_safety 的当前状态,不是上面那次 evaluate 的返回值 ——
+     * 如果 evaluate 刚刚触发了锁存,is_clear 已经是 false。 */
+    if (!safety_is_clear(&s_safety)) {
+        heater_disable(&s_heater);
+        return;
+    }
+
+    if (HEATER_OUTPUT_ENABLED) {
+        heater_set_duty(&s_heater, (uint32_t)(duty < 0 ? 0 : duty));
+        heater_enable(&s_heater);
+    } else {
+        /* 编译期关闭时保持关断。占空比照常算出来供诊断,
+         * 只是不下发到引脚 —— 这样上层逻辑可以完整跑通并被观测。 */
+        heater_disable(&s_heater);
+    }
+}
 
 static void heater_poll(uint32_t now_ms)
 {
@@ -218,9 +291,10 @@ int main(void)
         heater_hw_t hw = heater_hw_default();
         heater_init(&s_heater, &hw);
         /* 不调用 heater_enable():占空比为 0 且未使能,引脚恒低。
-         * 使能条件见 README 的"安全性"一节 —— 高压段装配完成、
-         * 测温链路验证通过之后才允许打开。 */
+         * 使能条件见 HEATER_OUTPUT_ENABLED 的注释。 */
     }
+    safety_init(&s_safety);
+    ctrl_init(&s_ctrl);
 
     /*
      * UI 初始化。返回值只用于诊断:
@@ -236,9 +310,10 @@ int main(void)
     for (;;) {
         iwdg_feed();
 
-        ui_port_step(g_ticks);   /* 采样输入,再画一帧 */
-        temp_poll(g_ticks);      /* 每 100ms 读一次温度 */
-        heater_poll(g_ticks);    /* 每 1ms 推进一次半周期节拍 */
+        ui_port_step(g_ticks);    /* 采样输入,再画一帧 */
+        temp_poll(g_ticks);       /* 每 100ms 读一次温度 */
+        control_poll(g_ticks);    /* 每 1s 跑一次安全判定与控制 */
+        heater_poll(g_ticks);     /* 每 1ms 推进一次半周期节拍 */
 
         /*
          * PC13 心跳:每 2 秒两次短闪,与 bootloader 和诊断固件的节奏一致,
