@@ -1,0 +1,194 @@
+ERC 报告 (2026-10-29T15:57:34+0800, UTF8 编码)
+
+***** 图纸 /
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(66.04 mm, 132.08 mm): 符号 #PWR009 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(83.82 mm, 127.00 mm): 符号 #PWR006 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(110.49 mm, 127.00 mm): 符号 #PWR007 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(114.30 mm, 151.13 mm): 符号 #PWR010 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(175.26 mm, 130.81 mm): 符号 #PWR008 [GND]
+[lib_symbol_mismatch]: 符号 'AO3400A' 与来源库 'Transistor_FET' 中的符号存在差异
+    ; warning
+    @(176.53 mm, 162.56 mm): 符号 Q3 [AO3400A]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(195.58 mm, 143.51 mm): 符号 #PWR017 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(179.07 mm, 167.64 mm): 符号 #PWR016 [GND]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(199.39 mm, 152.40 mm): 符号 #PWR018 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(185.42 mm, 170.18 mm): 符号 #PWR015 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(236.22 mm, 154.94 mm): 符号 #PWR013 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(240.03 mm, 156.21 mm): 符号 #PWR012 [GND]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(111.76 mm, 279.40 mm): 符号 #PWR046 [+5V]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(95.25 mm, 285.75 mm): 符号 #PWR049 [+5V]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(246.38 mm, 175.26 mm): 符号 #PWR014 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(95.25 mm, 293.37 mm): 符号 #PWR050 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(134.62 mm, 279.40 mm): 符号 #PWR048 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(119.38 mm, 287.02 mm): 符号 #PWR047 [GND]
+[lib_symbol_mismatch]: 符号 'LED' 与来源库 'Device' 中的符号存在差异
+    ; warning
+    @(260.35 mm, 175.26 mm): 符号 D3 [LED]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(236.22 mm, 212.09 mm): 符号 #PWR020 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(292.10 mm, 124.46 mm): 符号 #PWR001 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(270.51 mm, 167.64 mm): 符号 #PWR011 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(240.03 mm, 209.55 mm): 符号 #PWR019 [GND]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(144.78 mm, 285.75 mm): 符号 #PWR051 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(144.78 mm, 293.37 mm): 符号 #PWR052 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(160.02 mm, 285.75 mm): 符号 #PWR053 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(171.45 mm, 285.75 mm): 符号 #PWR055 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(160.02 mm, 293.37 mm): 符号 #PWR054 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(325.12 mm, 96.52 mm): 符号 #PWR004 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(171.45 mm, 293.37 mm): 符号 #PWR056 [GND]
+[lib_symbol_mismatch]: 符号 'STM32F103C8Tx' 与来源库 'MCU_ST_STM32F1' 中的符号存在差异
+    ; warning
+    @(299.72 mm, 170.18 mm): 符号 U1 [STM32F103C8Tx]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(264.16 mm, 228.60 mm): 符号 #PWR021 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(270.51 mm, 228.60 mm): 符号 #PWR022 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(299.72 mm, 213.36 mm): 符号 #PWR002 [GND]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(35.56 mm, 377.19 mm): 符号 #PWR041 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(39.37 mm, 379.73 mm): 符号 #PWR040 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(222.25 mm, 312.42 mm): 符号 #PWR059 [GND]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(271.78 mm, 274.32 mm): 符号 #PWR057 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(229.87 mm, 312.42 mm): 符号 #PWR058 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(379.73 mm, 104.14 mm): 符号 #PWR005 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(267.97 mm, 289.56 mm): 符号 #PWR061 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(275.59 mm, 287.02 mm): 符号 #PWR060 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(410.21 mm, 137.16 mm): 符号 #PWR027 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(414.02 mm, 128.27 mm): 符号 #PWR023 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(414.02 mm, 148.59 mm): 符号 #PWR025 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(421.64 mm, 128.27 mm): 符号 #PWR024 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(421.64 mm, 148.59 mm): 符号 #PWR026 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(434.34 mm, 237.49 mm): 符号 #PWR035 [+3V3]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(434.34 mm, 242.57 mm): 符号 #PWR036 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(454.66 mm, 247.65 mm): 符号 #PWR037 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(485.14 mm, 181.61 mm): 符号 #PWR031 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(492.76 mm, 170.18 mm): 符号 #PWR028 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(454.66 mm, 270.51 mm): 符号 #PWR038 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(454.66 mm, 278.13 mm): 符号 #PWR039 [GND]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(513.08 mm, 185.42 mm): 符号 #PWR032 [+3V3]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(510.54 mm, 194.31 mm): 符号 #PWR029 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(468.63 mm, 307.34 mm): 符号 #PWR043 [GND]
+[lib_symbol_mismatch]: 符号 'AO3400A' 与来源库 'Transistor_FET' 中的符号存在差异
+    ; warning
+    @(474.98 mm, 299.72 mm): 符号 Q2 [AO3400A]
+[lib_symbol_mismatch]: 符号 '+3V3' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(530.86 mm, 194.31 mm): 符号 #PWR030 [+3V3]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(477.52 mm, 304.80 mm): 符号 #PWR044 [GND]
+[lib_symbol_mismatch]: 符号 '+5V' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(497.84 mm, 294.64 mm): 符号 #PWR045 [+5V]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(547.37 mm, 205.74 mm): 符号 #PWR033 [GND]
+[lib_symbol_mismatch]: 符号 'GND' 与来源库 'power' 中的符号存在差异
+    ; warning
+    @(557.53 mm, 200.66 mm): 符号 #PWR034 [GND]
+
+ ** ERC 信息: 63 个错误 0 个警告 63

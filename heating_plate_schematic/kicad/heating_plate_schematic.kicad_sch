@@ -1,0 +1,124 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "a0713f48-bfec-478f-9a34-3fc9d51fcf35")
+	(paper "A4")
+	(title_block
+		(title "加热台量产计划 - 原理图")
+		(date "2026-10-21")
+		(rev "2.1")
+		(comment 1 "Source: EasyEDA / 嘉立创EDA 标准版备份包")
+	)
+	(lib_symbols)
+	(text "开源加热台原理图（嘉立创 EDA 导入）"
+		(exclude_from_sim no)
+		(at 50 35 0)
+		(effects
+			(font
+				(size 2.54 2.54)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "11111111-1111-4111-8111-111111111111")
+	)
+	(text "v2.0 为最新版；v1.4 为旧版。两版位号重复，建议单独打开对应图页使用。"
+		(exclude_from_sim no)
+		(at 50 45 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left bottom)
+		)
+		(uuid "22222222-2222-4222-8222-222222222222")
+	)
+	(sheet
+		(at 160 70)
+		(size 70 35)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "9173b093-8bc4-4d32-b48d-33ebe6ee998c")
+		(property "Sheetname" "v1.4 原理图"
+			(at 160 68.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "v1.4 原理图.kicad_sch"
+			(at 160 106.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "heating_plate_schematic"
+				(path "/a0713f48-bfec-478f-9a34-3fc9d51fcf35"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 50 70)
+		(size 70 35)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "c6ce04ac-362f-4d1a-9775-7a245167c733")
+		(property "Sheetname" "v2.0 原理图"
+			(at 50 68.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "v2.0 原理图.kicad_sch"
+			(at 50 106.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "heating_plate_schematic"
+				(path "/a0713f48-bfec-478f-9a34-3fc9d51fcf35"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/" (page "1"))
+	)
+)

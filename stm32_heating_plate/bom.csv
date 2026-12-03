@@ -1,0 +1,70 @@
+Reference,Value,Footprint
+AC1,AC 220V 3P 5.08mm,TerminalBlock_RND:TerminalBlock_RND_205-00288_1x03_P5.08mm_Horizontal
+C1,100nF,Capacitor_SMD:C_0603_1608Metric
+C2,100nF,Capacitor_SMD:C_0603_1608Metric
+C3,100nF,Capacitor_SMD:C_0603_1608Metric
+C4,100nF,Capacitor_SMD:C_0603_1608Metric
+C5,1uF,Capacitor_SMD:C_0603_1608Metric
+C6,10uF,Capacitor_SMD:C_0603_1608Metric
+C7,100nF,Capacitor_SMD:C_0603_1608Metric
+C8,20pF,Capacitor_SMD:C_0603_1608Metric
+C9,20pF,Capacitor_SMD:C_0603_1608Metric
+C10,10uF,Capacitor_SMD:CP_Elec_6.3x5.4
+C11,10uF,Capacitor_SMD:CP_Elec_6.3x5.4
+C12,10uF,Capacitor_SMD:CP_Elec_6.3x5.4
+C13,100nF,Capacitor_SMD:C_0603_1608Metric
+C14,10nF 400V,Capacitor_SMD:C_1206_3216Metric
+C15,100nF,Capacitor_SMD:C_0603_1608Metric
+C16,10nF,Capacitor_SMD:C_0603_1608Metric
+C17,10nF,Capacitor_SMD:C_0603_1608Metric
+CN1,"OLED 0.96"" I2C",Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical
+CN2,Bluetooth (HC-05),Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical
+CN3,NTC 100k,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical
+CN4,FAN 5V,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical
+CN5,SWD,Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical
+D1,SS34,Diode_SMD:D_SMA
+D2,SS34,Diode_SMD:D_SMA
+D3,STATUS,LED_SMD:LED_0603_1608Metric
+F1,250VAC 2A 5x20mm,Fuse:Fuseholder_Cylinder-5x20mm_Schurter_FPG4_Vertical_Closed
+JP1,BT VCC SEL,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical
+JP2,BOOT0 SEL,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical
+P1,加热片 3P 5.08mm,TerminalBlock_RND:TerminalBlock_RND_205-00288_1x03_P5.08mm_Horizontal
+PS1,AC-DC 5V 隔离模块,TerminalBlock_RND:TerminalBlock_RND_205-00234_1x04_P5.08mm_Horizontal
+Q1,BT138-600,Package_TO_SOT_THT:TO-220-3_Vertical
+Q2,AO3400A,Package_TO_SOT_SMD:SOT-23
+Q3,AO3400A,Package_TO_SOT_SMD:SOT-23
+Q4,AO3401A,Package_TO_SOT_SMD:SOT-23
+Q5,AO3401A,Package_TO_SOT_SMD:SOT-23
+R1,10k,Resistor_SMD:R_0603_1608Metric
+R2,10k,Resistor_SMD:R_0603_1608Metric
+R4,1k,Resistor_SMD:R_0603_1608Metric
+R5,10R,Resistor_SMD:R_0603_1608Metric
+R6,10k,Resistor_SMD:R_0603_1608Metric
+R7,180R,Resistor_SMD:R_0603_1608Metric
+R8,360R,Resistor_SMD:R_0603_1608Metric
+R9,360R,Resistor_SMD:R_0603_1608Metric
+R10,39R,Resistor_SMD:R_1206_3216Metric
+R11,10R,Resistor_SMD:R_0603_1608Metric
+R12,10k,Resistor_SMD:R_0603_1608Metric
+R13,91k,Resistor_SMD:R_0603_1608Metric
+R14,9.1k,Resistor_SMD:R_0603_1608Metric
+R15,1k,Resistor_SMD:R_0603_1608Metric
+R16,1k,Resistor_SMD:R_0603_1608Metric
+R17,1k,Resistor_SMD:R_0603_1608Metric
+R18,10k,Resistor_SMD:R_0603_1608Metric
+R19,10k,Resistor_SMD:R_0603_1608Metric
+R20,4.7k,Resistor_SMD:R_0603_1608Metric
+R21,4.7k,Resistor_SMD:R_0603_1608Metric
+R22,10k,Resistor_SMD:R_0603_1608Metric
+R23,10k,Resistor_SMD:R_0603_1608Metric
+R24,5.1k,Resistor_SMD:R_0603_1608Metric
+R25,5.1k,Resistor_SMD:R_0603_1608Metric
+R27,10k,Resistor_SMD:R_0603_1608Metric
+S1,外接250VAC开关,Connector_Wire:SolderWire-1.5sqmm_1x02_P6mm_D1.7mm_OD3mm
+SW1,RESET,Button_Switch_SMD:SW_SPST_TL3342
+SW2,EC11 3-pin,Rotary_Encoder:RotaryEncoder_Alps_EC11E_Vertical_H20mm
+U1,STM32F103C8Tx,Package_QFP:LQFP-48_7x7mm_P0.5mm
+U2,AMS1117-3.3,Package_TO_SOT_SMD:SOT-223-3_TabPin2
+U3,MOC3041M,Package_DIP:DIP-6_W7.62mm
+USB1,USB Type-C 5V,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12
+Y1,8MHz,Crystal:Crystal_HC49-4H_Vertical

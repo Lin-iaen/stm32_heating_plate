@@ -1,0 +1,56 @@
+# ---- 编译产物 ----
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.su
+
+# 构建标记（Makefile 用来感知编译选项变化）
+.build-flags
+
+# ---- 固件发布产物 ----
+# 发布包由 release 目标生成。如果将来需要把某个版本固化进仓库历史，
+# 用 git add -f 显式添加，而不是靠取消这条规则。
+firmware/app_hex/
+firmware/*/release/
+
+# ---- KiCad 生成物 ----
+*-backups/
+*.kicad_prl
+*.kicad_pcb-bak
+fp-info-cache
+_autosave-*
+*.lck
+~*.lck
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# ---- 参考代码（AGPL-3.0，不纳入本仓库）----
+# 开源加热台固件 qf_hp_software_locked 为 AGPL-3.0。本项目的固件是基于其
+# 逻辑与算法的独立重写，不是衍生作品；上游代码不进入版本库，只在
+# docs/上游参考.md 里记录它被参考的部分与结论。clone 到下列路径即可复现。
+reference/
+upstream/
+
+# ---- 归档 ----
+# 注意：这里不能写 `*.zip`。本仓库有意保留三个 .zip：
+#   stm32_heating_plate.zip          本板原理图的打包快照
+#   heating_plate_schematic/source/开源原理图.zip   上游原始工程
+# 一刀切掉会静默丢文件，而 git 不会提醒你漏了什么。
+# 只排除 KiCad 的自动备份目录。
+*-backups/
