@@ -17,6 +17,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 
+# 每次跑之前清掉字节码缓存。
+#
+# 为什么必须做:测试脚本会 import tools/ 下的生成器来共享参数,而
+# import 走 __pycache__。改动脚本后如果 .pyc 仍有效(时间戳精度、
+# 文件系统时钟等场合),Python 会加载旧代码 —— 于是**测试拿旧逻辑
+# 去判断新代码**,结果是"改坏了却依然全部通过"。这种假通过比直接
+# 报错危险得多,所以在源头把它消掉。
+for _cache in (TESTS / "__pycache__", ROOT / "tools" / "__pycache__"):
+    if _cache.is_dir():
+        import shutil
+        shutil.rmtree(_cache, ignore_errors=True)
+
 # 顺序按依赖排列:测温 → 加热 → 安全 → 闭环
 SUITE = [
     ("test_ntc_table.py",   "NTC 查表:表数据与插值公式"),
@@ -24,6 +36,8 @@ SUITE = [
     ("test_heater.py",      "加热分配:精度与均匀性"),
     ("test_safety.py",      "安全闸门:每条判据的边界"),
     ("test_closed_loop.py", "闭环仿真:热模型 + 真实控制器"),
+    ("test_ota_entry.py",   "OTA 入口:串口协议解析 + 复位链路"),
+    ("test_ui_config.py",   "界面配置:kk_ui 能否接受 App（黑屏排查）"),
     ("test_ui_layout.py",   "界面布局:渲染成位图 + 数字识别"),
 ]
 

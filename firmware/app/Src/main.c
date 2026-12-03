@@ -43,6 +43,8 @@
 #include "control/safety.h"
 #include "control/controller.h"
 #include "hp_ui.h"
+#include "ota.h"
+#include "uart_proto.h"
 
 /* ================= 系统时钟与 SysTick ================= */
 
@@ -344,6 +346,13 @@ int main(void)
     iwdg_start();
     heater_pin_force_off();
 
+    /*
+     * 串口是 OTA 的入口,必须尽早就绪 —— 它不依赖任何其他外设,
+     * 而且如果 app 的其它部分初始化失败(比如 OLED 挂了),
+     * 只要串口还能收命令,设备就仍然可以 OTA 恢复。
+     */
+    uart_proto_init();
+
     {
         heater_hw_t hw = heater_hw_default();
         heater_init(&s_heater, &hw);
@@ -367,6 +376,7 @@ int main(void)
     for (;;) {
         iwdg_feed();
 
+        uart_proto_poll();        /* 轮询 BLE 命令(OTA 入口) */
         temp_poll(g_ticks);       /* 每 100ms 读一次温度 */
         ui_data_poll(g_ticks);    /* 业务状态推给 UI,处理 UI 命令 */
         ui_port_step(g_ticks);    /* 采样输入,再画一帧 */

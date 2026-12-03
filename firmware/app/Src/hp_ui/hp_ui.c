@@ -27,32 +27,56 @@
 
 /* ===================== 页面 ID ===================== */
 
+/*
+ * ==================== 两套 ID,不要混用 ====================
+ *
+ * kk_ui 的菜单项 ref 字段有两种含义,取决于 type:
+ *
+ *   KK_UI_MENU_PAGE   ref 是**页面 ID**(必须 <= route_count)
+ *   KK_UI_MENU_ACTION ref 是**事件 ID**(入队供应用处理)
+ *   KK_UI_MENU_INT    ref 是 int_binding 的下标
+ *   KK_UI_MENU_BOOL   ref 是 bool_binding 的下标
+ *
+ * 第一版把"进入状态详情"写成 MENU_REF_STATUS=4 当作页面 ID,
+ * 但路由表里 index 4 是自定义页(主界面),不是状态页;而"关于"
+ * 写成 6,直接超出 route_count=5 → kk_ui 校验失败 → KK_UI_Init()
+ * 返回错误 → 屏幕全黑。
+ *
+ * 修改方式:页面跳转项直接用 HP_PAGE_* 常量,动作项用单独的
+ * HP_ACT_* 常量,值从 0x100 起,与页面 ID 空间完全隔开。
+ */
+
+/* 页面 ID:与 routes[] 的下标 +1 对应,必须 <= route_count */
 enum {
-    HP_PAGE_MAIN = 1,      /* 自定义页:主界面 */
-    HP_PAGE_MENU,          /* 菜单页:主菜单 */
-    HP_PAGE_MENU_PROFILE,  /* 菜单页:回流参数 */
-    HP_PAGE_INFO_STATUS,   /* 信息页:状态详情 */
-    HP_PAGE_INFO_ABOUT     /* 信息页:关于 */
+    HP_PAGE_MAIN = 1,        /* 自定义页:主界面      → routes[0] */
+    HP_PAGE_MENU,            /* 菜单页:主菜单        → routes[1] */
+    HP_PAGE_MENU_PROFILE,    /* 菜单页:回流参数      → routes[2] */
+    HP_PAGE_INFO_STATUS,     /* 信息页:状态详情      → routes[3] */
+    HP_PAGE_INFO_ABOUT       /* 信息页:关于          → routes[4] */
 };
 
-/* ===================== 菜单项 ref ===================== */
-
+/*
+ * 动作事件 ID。从 0x100 起,避免与页面 ID、int/bool 绑定下标重叠。
+ *
+ * 这些值会通过 KK_UI_QueueEvent 入队,由 hp_ui_process_events()
+ * 取出并翻译成 hp_ui_cmd_t。
+ */
 enum {
-    MENU_REF_MODE = 0,      /* 恒温/回流模式切换 */
-    MENU_REF_START,         /* 开始 */
-    MENU_REF_STOP,          /* 停止 */
-    MENU_REF_PROFILE,       /* 进入回流参数 */
-    MENU_REF_STATUS,        /* 状态详情 */
-    MENU_REF_CLEAR_FAULT,   /* 清除安全锁存 */
-    MENU_REF_ABOUT          /* 关于 */
+    HP_ACT_START        = 0x100,  /* 开始加热 */
+    HP_ACT_STOP,                  /* 停止加热 */
+    HP_ACT_CLEAR_FAULT            /* 清除安全锁存 */
+};
+
+/* int/bool 绑定下标:由 int_bindings[] / bool_bindings[] 的顺序决定 */
+enum {
+    BIND_PREHEAT_TEMP = 0,
+    BIND_PREHEAT_SOAK,
+    BIND_REFLOW_TEMP,
+    BIND_REFLOW_SOAK
 };
 
 enum {
-    MENU_REF_PREHEAT_TEMP = 100,
-    MENU_REF_PREHEAT_SOAK,
-    MENU_REF_REFLOW_TEMP,
-    MENU_REF_REFLOW_SOAK,
-    MENU_REF_BACK
+    BIND_MODE_REFLOW = 0
 };
 
 /* ===================== 运行时数据 ===================== */
@@ -393,22 +417,29 @@ void KK_UI_CustomOnDraw(KK_UI_PageId page, int16_t x_offset,
 
 /* ===================== 菜单页 ===================== */
 
+/*
+ * 主菜单。
+ *
+ * 每一项的 ref 按 type 解释:Bool 项用绑定下标,Action 项用事件 ID,
+ * Page 项用页面 ID。这三个值空间互不相干,写错不会编译报错,
+ * 只会在运行时表现为"进错页"或"校验失败黑屏"。
+ */
 static const KK_UI_MenuItem main_items[] = {
-    {"模式",      KK_UI_MENU_BOOL,   MENU_REF_MODE},
-    {"开始加热",  KK_UI_MENU_ACTION, MENU_REF_START},
-    {"停止加热",  KK_UI_MENU_ACTION, MENU_REF_STOP},
-    {"回流参数",  KK_UI_MENU_PAGE,   MENU_REF_PROFILE},
-    {"状态详情",  KK_UI_MENU_PAGE,   MENU_REF_STATUS},
-    {"清除故障",  KK_UI_MENU_ACTION, MENU_REF_CLEAR_FAULT},
-    {"关于设备",  KK_UI_MENU_PAGE,   MENU_REF_ABOUT}
+    {"回流模式",  KK_UI_MENU_BOOL,   BIND_MODE_REFLOW},
+    {"开始加热",  KK_UI_MENU_ACTION, HP_ACT_START},
+    {"停止加热",  KK_UI_MENU_ACTION, HP_ACT_STOP},
+    {"回流参数",  KK_UI_MENU_PAGE,   HP_PAGE_MENU_PROFILE},
+    {"状态详情",  KK_UI_MENU_PAGE,   HP_PAGE_INFO_STATUS},
+    {"清除故障",  KK_UI_MENU_ACTION, HP_ACT_CLEAR_FAULT},
+    {"关于设备",  KK_UI_MENU_PAGE,   HP_PAGE_INFO_ABOUT}
 };
 
+/* 回流参数:Bool 不适用,全部是整数编辑器。返回由 kk_ui 自动加在末尾。 */
 static const KK_UI_MenuItem profile_items[] = {
-    {"预热温度", KK_UI_MENU_INT, MENU_REF_PREHEAT_TEMP},
-    {"预热时间", KK_UI_MENU_INT, MENU_REF_PREHEAT_SOAK},
-    {"回流温度", KK_UI_MENU_INT, MENU_REF_REFLOW_TEMP},
-    {"回流时间", KK_UI_MENU_INT, MENU_REF_REFLOW_SOAK},
-    {"返回",     KK_UI_MENU_ACTION, MENU_REF_BACK}
+    {"预热温度", KK_UI_MENU_INT, BIND_PREHEAT_TEMP},
+    {"预热时间", KK_UI_MENU_INT, BIND_PREHEAT_SOAK},
+    {"回流温度", KK_UI_MENU_INT, BIND_REFLOW_TEMP},
+    {"回流时间", KK_UI_MENU_INT, BIND_REFLOW_SOAK}
 };
 
 /* 菜单项状态表(2 位/项,由 kk_ui 管理)。 */
@@ -465,10 +496,31 @@ static const KK_UI_BoolBinding bool_bindings[] = {
 
 /* ===================== 页面表 ===================== */
 
+/*
+ * 一个极小的占位图标(16×16 XBM):一个方框。
+ *
+ * 为什么需要它:kk_ui 在校验配置时会遍历 home 页,若某页的
+ * items == NULL 或 item_count == 0 就直接返回配置错误,
+ * KK_UI_Init() 失败 → 整个 UI 不工作 → 屏幕全黑(实测就是这样)。
+ * 也就是说 home 页不能为空,即使用不到。
+ *
+ * 本项目的界面全部从主界面经菜单进入,不用图标网格,所以这里放
+ * 一个最小可用的条目:一个方框图标,指向主界面自己。用户看不到它,
+ * 它只是为了让校验通过。
+ */
+static const uint8_t hp_placeholder_icon[32] = {
+    0xFF, 0xFF, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80,
+    0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80,
+    0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80,
+    0x01, 0x80, 0x01, 0x80, 0xFF, 0xFF, 0x00, 0x00
+};
+
+static const KK_UI_HomeItem home_items[] = {
+    {"主界面", hp_placeholder_icon, HP_PAGE_MAIN}
+};
+
 static const KK_UI_HomePage home_pages[] = {
-    /* 标准 home 页留空:所有页面都从主界面经菜单进入。
-     * kk_ui 要求至少一个 home 页存在。 */
-    {NULL, 0}
+    {home_items, 1U}
 };
 
 static const KK_UI_MenuPage menu_pages[] = {
@@ -485,12 +537,24 @@ static const KK_UI_InfoPage info_pages[] = {
      (uint16_t)(sizeof(about_rows) / sizeof(about_rows[0]))}
 };
 
+/*
+ * 路由表:PageId = 下标 + 1。
+ *
+ *   routes[0] → HP_PAGE_MAIN(1)         自定义页 index 0
+ *   routes[1] → HP_PAGE_MENU(2)         菜单页 index 0
+ *   routes[2] → HP_PAGE_MENU_PROFILE(3) 菜单页 index 1
+ *   routes[3] → HP_PAGE_INFO_STATUS(4)  信息页 index 0
+ *   routes[4] → HP_PAGE_INFO_ABOUT(5)   信息页 index 1
+ *
+ * route_count 必须 >= 所有菜单项引用的页面 ID,否则 kk_ui 校验
+ * 失败、界面全黑 —— 这个错误在实际硬件上不会有任何提示。
+ */
 static const KK_UI_PageRoute routes[] = {
-    {KK_UI_PAGE_CUSTOM, 0U},   /* index 0 → HP_PAGE_MAIN */
-    {KK_UI_PAGE_MENU,   0U},   /* index 1 → 主菜单 */
-    {KK_UI_PAGE_MENU,   1U},   /* index 2 → 回流参数 */
-    {KK_UI_PAGE_INFO,   0U},   /* index 3 → 状态详情 */
-    {KK_UI_PAGE_INFO,   1U}    /* index 4 → 关于 */
+    {KK_UI_PAGE_CUSTOM, 0U},
+    {KK_UI_PAGE_MENU,   0U},
+    {KK_UI_PAGE_MENU,   1U},
+    {KK_UI_PAGE_INFO,   0U},
+    {KK_UI_PAGE_INFO,   1U}
 };
 
 static const KK_UI_App app = {
@@ -613,8 +677,7 @@ const char *safety_fault_short(safety_fault_t f)
  * 就只需要处理 hp_ui_cmd_t 这几个明确的命令,不必知道 UI 内部
  * 用了哪些 ID。
  *
- * 事件 ID 与 MENU_REF_* 是同一套值,所以这里是直接映射 —— 这是
- * 有意的:少一层间接,少一处可能写错的地方。
+ * 事件 ID 用的是 HP_ACT_* 这一套,从 0x100 起,与页面 ID 完全隔开。
  */
 void hp_ui_process_events(void)
 {
@@ -622,7 +685,7 @@ void hp_ui_process_events(void)
 
     while (KK_UI_PollEvent(&ev)) {
         switch ((int)ev) {
-        case MENU_REF_START:
+        case HP_ACT_START:
             /*
              * 开始加热。模式由菜单里的"模式"开关决定:
              * 回流模式启动曲线,恒温模式启动定温。
@@ -638,11 +701,11 @@ void hp_ui_process_events(void)
             }
             break;
 
-        case MENU_REF_STOP:
+        case HP_ACT_STOP:
             g_cmd = HP_UI_CMD_STOP;
             break;
 
-        case MENU_REF_CLEAR_FAULT:
+        case HP_ACT_CLEAR_FAULT:
             g_cmd = HP_UI_CMD_CLEAR_FAULT;
             break;
 
@@ -651,7 +714,7 @@ void hp_ui_process_events(void)
              * 其余事件(进入子页、INT/BOOL 编辑器的内部事件)由
              * kk_ui 自己处理,应用无需响应。
              *
-             * 注意 MENU_REF_MODE 是 BOOL 绑定项,它的值变化由 kk_ui
+             * 注意"回流模式"是 BOOL 绑定项,它的值变化由 kk_ui
              * 直接写进 g_mode_is_reflow,不产生这里需要处理的事件。
              */
             break;

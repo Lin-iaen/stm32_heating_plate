@@ -80,6 +80,7 @@ APP_SRC = Src/main.c ../common/crc.c Src/i2c1.c Src/ui_port.c Src/input/ec11.c \
           Src/sensor/ntc.c Src/sensor/ntc_table.c \
           Src/control/heater.c Src/control/heater_hw.c \
           Src/control/safety.c Src/control/controller.c \
+          Src/ota.c Src/uart_proto.c \
           Src/kk_oled/graphics/kk_oled.c \
           Src/kk_oled/graphics/kk_oled_draw.c \
           Src/kk_oled/graphics/kk_oled_font.c \
