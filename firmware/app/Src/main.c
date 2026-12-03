@@ -39,6 +39,7 @@
 #include "platform.h"
 #include "ui_port.h"
 #include "sensor/ntc.h"
+#include "control/heater.h"
 
 /* ================= 系统时钟与 SysTick ================= */
 
@@ -190,17 +191,36 @@ static void temp_poll(uint32_t now_ms)
     }
 }
 
+/* ================= 加热控制 ================= */
+
+static heater_t s_heater;
+
+static void heater_poll(uint32_t now_ms)
+{
+    (void)now_ms;
+    heater_tick(&s_heater);
+}
+
 int main(void)
 {
     /*
-     * 顺序是有意的,三者都不能调换:
+     * 顺序是有意的,四者都不能调换:
      *   1. IWDG 先启动 —— 后面的初始化本身也可能挂死(I2C 从设备拉低总线
      *      是常见例子),那时还没有任何保护。
      *   2. PA8 立刻压到低 —— 在碰任何其它外设之前完成。
      *   3. 再初始化 UI 与传感器。它们失败不影响安全,只影响可观测性。
+     *   4. 加热器最后初始化,且**默认不使能**。
      */
     iwdg_start();
     heater_pin_force_off();
+
+    {
+        heater_hw_t hw = heater_hw_default();
+        heater_init(&s_heater, &hw);
+        /* 不调用 heater_enable():占空比为 0 且未使能,引脚恒低。
+         * 使能条件见 README 的"安全性"一节 —— 高压段装配完成、
+         * 测温链路验证通过之后才允许打开。 */
+    }
 
     /*
      * UI 初始化。返回值只用于诊断:
@@ -218,6 +238,7 @@ int main(void)
 
         ui_port_step(g_ticks);   /* 采样输入,再画一帧 */
         temp_poll(g_ticks);      /* 每 100ms 读一次温度 */
+        heater_poll(g_ticks);    /* 每 1ms 推进一次半周期节拍 */
 
         /*
          * PC13 心跳:每 2 秒两次短闪,与 bootloader 和诊断固件的节奏一致,

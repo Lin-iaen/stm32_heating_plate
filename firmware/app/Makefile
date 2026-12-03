@@ -72,12 +72,13 @@ APP_UI_METRICS ?= 0
 
 # ---------------------------------------------------------------- 编译选项
 
-UI_INC  = -IInc -I../common -ISrc -ISrc/sensor -ISrc/kk_ui/include \
+UI_INC  = -IInc -I../common -ISrc -ISrc/sensor -ISrc/control -ISrc/kk_ui/include \
           -ISrc/kk_ui_demo/include -ISrc/kk_ui_demo/src \
           -ISrc/kk_oled/include -ISrc/kk_oled/driver -ISrc/kk_oled/graphics
 
 APP_SRC = Src/main.c ../common/crc.c Src/i2c1.c Src/ui_port.c Src/input/ec11.c \
           Src/sensor/ntc.c Src/sensor/ntc_table.c \
+          Src/control/heater.c Src/control/heater_hw.c \
           Src/kk_oled/graphics/kk_oled.c \
           Src/kk_oled/graphics/kk_oled_draw.c \
           Src/kk_oled/graphics/kk_oled_font.c \
