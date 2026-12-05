@@ -99,6 +99,16 @@ typedef enum {
 
     HP_TXT_NOT_AVAILABLE,
 
+    /*
+     * 风机。
+     *
+     * 中英两列都是 "Fan":字库里没有"风""扇"等字形,凑不出中文词。
+     * 要中文需补字符集并重新生成字体(仓库里没有字体生成脚本,
+     * docs/界面与字体.md 也尚未落地)。缺字不报错,只画空白 ——
+     * tests/test_font_coverage.py 负责拦住。
+     */
+    HP_TXT_FAN,
+
     HP_TXT_COUNT
 } hp_text_id_t;
 

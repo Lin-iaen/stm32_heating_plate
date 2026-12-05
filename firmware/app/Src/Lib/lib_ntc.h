@@ -57,8 +57,8 @@
 
 /** 量程档位。数值顺序即切换顺序,不要随意重排。 */
 typedef enum {
-    NTC_RANGE_COLD = 0,   /**< 91K + 9.1K + 1K,低压区高分辨率 */
-    NTC_RANGE_MID,        /**< 9.1K + 1K */
+    NTC_RANGE_COLD = 0,   /**< 100K + 10K + 1K = 111K,低压区高分辨率 */
+    NTC_RANGE_MID,        /**< 10K + 1K = 11K */
     NTC_RANGE_HOT,        /**< 1K,回流焊区间主力档 */
     NTC_RANGE_COUNT
 } ntc_range_t;

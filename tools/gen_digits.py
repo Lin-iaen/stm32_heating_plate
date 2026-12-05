@@ -129,14 +129,26 @@ def to_bitmap(rows: list[str]) -> list[int]:
                     if 0 <= py < H and 0 <= px < W:
                         pixels[py][px] = 1
 
-    # XBM 列优先:每 8 行一字节,低位在下
+    # XBM 行优先:每行 (W+7)//8 字节,字节内低位在左。
+    #
+    # 必须与 OLED_DrawXBM() 的实现一致 —— 它按
+    #   stride = (width + 7) / 8
+    #   index  = y * stride + (x >> 3)
+    # 取位。20 宽时 stride = 3,所以每个字模 32*3 = 96 字节。
+    #
+    # 这里曾经输出的是"列优先(每列 (H+7)//8 字节,共 20*4 = 80 字节)",
+    # 注释还写着"与 SSD1306 页寻址一致,可由 OLED_DrawXBM() 直接绘制"——
+    # 但那个假设是错的:OLED_DrawXBM 读的是行优先。后果是屏幕上两个
+    # 数字被画成无法辨认的乱码,而且 80 字节的数组会被按行优先读到
+    # 96 字节,越界读进下一张字模。
+    stride = (W + 7) // 8
     out = []
-    for x in range(W):
-        for byte_i in range((H + 7) // 8):
+    for y in range(H):
+        for byte_i in range(stride):
             b = 0
             for bit in range(8):
-                y = byte_i * 8 + bit
-                if y < H and pixels[y][x]:
+                x = byte_i * 8 + bit
+                if x < W and pixels[y][x]:
                     b |= (1 << bit)
             out.append(b)
     return out
@@ -157,8 +169,8 @@ def main() -> None:
     print(" *")
     print(" * 生成命令: python3 tools/gen_digits.py")
     print(" *")
-    print(f" * 尺寸 {W}×{H} XBM(列优先,字节内低位在上),")
-    print(" * 与 SSD1306 页寻址一致,可由 OLED_DrawXBM() 直接绘制。")
+    print(f" * 尺寸 {W}×{H} XBM(行优先,字节内低位在左),")
+    print(" * 格式与 OLED_DrawXBM() 一致:stride=(W+7)/8,index=y*stride+(x>>3)。")
     print(" *")
     print(" * 尺寸选 20×32 是照原版界面的度量,不是随便取的:")
     print(" * 128 宽放 3 位数字(3×22=66)后还剩 60 像素给状态区,")

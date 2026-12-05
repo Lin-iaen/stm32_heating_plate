@@ -104,7 +104,7 @@ APP_SRC = Src/Main/main.c ../common/crc.c \
           Src/Drv/drv_i2c1.c Src/Drv/drv_uart1.c \
           Src/Drv/drv_flash.c Src/Drv/drv_bkp.c \
           Src/Bsp/bsp_system.c Src/Bsp/bsp_display.c \
-          Src/Bsp/bsp_ntc.c Src/Bsp/bsp_heater.c \
+          Src/Bsp/bsp_ntc.c Src/Bsp/bsp_heater.c Src/Bsp/bsp_fan.c \
           Src/App/app_config.c Src/App/app_ota.c Src/App/uart_proto.c \
           Src/App/heater.c Src/App/safety.c Src/App/controller.c \
           Src/App/hp_ui/hp_ui.c Src/App/hp_ui/hp_digits.c Src/App/hp_ui/hp_text.c

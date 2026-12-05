@@ -91,7 +91,8 @@ enum {
 };
 
 enum {
-    BIND_MODE_REFLOW = 0
+    BIND_MODE_REFLOW = 0,
+    BIND_FAN                  /* BOOL:风扇 开/关 */
 };
 
 /*
@@ -117,6 +118,7 @@ static hp_ui_data_t g_data;
 static hp_ui_cmd_t  g_cmd;
 static int16_t      g_target_dc = 1500;   /* 用户设定,默认 150°C */
 static bool         g_mode_is_reflow;     /* 菜单里的模式选择 */
+static bool         g_fan_on = false;     /* 风机开关(运行时,不落盘) */
 static uint32_t     g_now_ms;
 
 /*
@@ -398,7 +400,15 @@ static void draw_temperature(int16_t x_right, int16_t dc, bool valid)
     if (v > 999) v = 999;
 
     /*
-     * 右对齐:先算出总共几位,再从左到右依次数位画。
+     * 起点固定为 x_right - 3 个步进,再按"有几位"从左往右依次画。
+     *
+     * 注意这样得到的是**左对齐**:2 位数占 x=0 和 x=22,右侧 x=44 空着;
+     * 1 位数只占 x=0。颜色/可读性上没问题,但数字位数变化时左边不动、
+     * 右边出现空隙。若将来要改成真正的右对齐,把起点改成
+     *   x = x_right - 位数 * HP_DIGIT_ADVANCE
+     * 并同步更新 tests/test_ui_layout.py 里的坐标断言。
+     * 这里先不改行为,只把注释改成与实际代码一致 —— 原注释写的是
+     * "右对齐、短数字左边空着",与代码相反。
      *
      * 不能像第一版那样"从右往左、每画一位减一个步进":
      *   x = 66; x -= 22 → 44 画百位; x -= 22 → 22 画十位;
@@ -614,7 +624,7 @@ void KK_UI_CustomOnDraw(KK_UI_PageId page, int16_t x_offset,
  * 如果用字符串常量,切语言就必须重建 KK_UI_App 并重新 Init,
  * 那会丢失当前页面和菜单选中位置,体验很差。
  */
-#define MAIN_ITEM_COUNT 9u
+#define MAIN_ITEM_COUNT 10u
 static const char *main_labels[MAIN_ITEM_COUNT];
 static KK_UI_MenuItem main_items[MAIN_ITEM_COUNT];
 
@@ -631,6 +641,15 @@ static const struct {
     {KK_UI_MENU_PAGE,   HP_PAGE_INFO_STATUS, HP_TXT_STATUS_DETAIL},
     {KK_UI_MENU_PAGE,   HP_PAGE_INFO_DEVICE, HP_TXT_DEVICE_INFO},
     {KK_UI_MENU_ACTION, HP_ACT_CLEAR_FAULT,  HP_TXT_CLEAR_FAULT},
+    /*
+     * 风扇:BOOL 开关,显示 kk_ui 全局的 on/off 文案("开"/"关")。
+     *
+     * 它是**运行时**开关,故意不落盘:重启后风扇必须回到关闭。
+     * 理由是风扇接的是 +5V 独立供电,开机自启会让用户在不知情时
+     * 听到风扇转,而且这不是"设置"而是"动作" —— 与亮度、语言这类
+     * 用户偏好性质不同。所以它不放进 config,也不进 settings_poll_changes()。
+     */
+    {KK_UI_MENU_BOOL,   BIND_FAN,            HP_TXT_FAN},
     {KK_UI_MENU_PAGE,   HP_PAGE_INFO_ABOUT,  HP_TXT_ABOUT},
 };
 
@@ -1039,6 +1058,7 @@ static const KK_UI_IntBinding int_bindings[] = {
 
 static const KK_UI_BoolBinding bool_bindings[] = {
     {"回流模式", &g_mode_is_reflow,   (KK_UI_EventId)0},
+    {"Fan",      &g_fan_on,           (KK_UI_EventId)0},
     {"语言",     &g_set_lang_en,      (KK_UI_EventId)0},
     {"开机页",   &g_set_boot_menu,    (KK_UI_EventId)0}
 };
@@ -1258,6 +1278,11 @@ int16_t hp_ui_adjust_target(int16_t delta_dc)
 int16_t hp_ui_target_dc(void)
 {
     return g_target_dc;
+}
+
+bool hp_ui_fan_on(void)
+{
+    return g_fan_on;
 }
 
 /** 故障短名,给 32 行小屏用(长名放不下)。 */

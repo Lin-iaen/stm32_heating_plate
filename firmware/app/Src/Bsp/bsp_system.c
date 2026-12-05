@@ -33,10 +33,20 @@ static void clock_init_72mhz(void)
         FLASH->ACR = FLASH_ACR_LATENCY_2 | FLASH_ACR_PRFTBE;
         uint32_t cfg = RCC_CFGR_PLLSRC_HSE | RCC_CFGR_PLLMUL9 |
                        RCC_CFGR_PPRE1_DIV2 | RCC_CFGR_PPRE2_DIV1 |
-                       RCC_CFGR_HPRE_DIV1;
-        /* 这里不设 ADCPRE:某些 F103 克隆片的 ADC 在分频后无法完成转换
-         * (div4 不稳,div6/div8 直接挂死)。复位默认 div2 (=PCLK2/2 =
-         * 36MHz) 可用,虽然超出正品 F103 的规格。 */
+                       RCC_CFGR_HPRE_DIV1 | RCC_CFGR_ADCPRE_DIV6;
+        /*
+         * ADCPRE 设成 /6(PCLK2 72MHz / 6 = 12MHz),符合 F103 ADC 的
+         * 14MHz 上限。
+         *
+         * 复位默认是 /2 = 36MHz,超规格 2.5 倍。虽然实测超规格时 ADC
+         * 也不至于读错(真正的故障是触发方式,见 bsp_ntc.c 的
+         * ntc_adc_once 注释),但没有理由让模拟外设长期跑在规格之外 ——
+         * 超规格的后果可能是偏差、也可能是随温度漂移的不稳定,不好排查。
+         *
+         * 这里原先的注释说"不设 ADCPRE 更稳",那是错的:不设就是 /2,
+         * 恰是超规格那一档。ADC 只在测温时用,100ms 采一次,12MHz
+         * 完全够用。
+         */
         RCC->CFGR = cfg;
         RCC->CR |= RCC_CR_PLLON;
         while (!(RCC->CR & RCC_CR_PLLRDY)) { }

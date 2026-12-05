@@ -34,6 +34,7 @@ SUITE = [
     ("test_ntc_table.py",   "NTC 查表:表数据与插值公式"),
     ("test_ntc_c_unit.py",  "NTC 固件代码:逐 code 扫真实源码"),
     ("test_heater.py",      "加热分配:精度与均匀性"),
+    ("test_fan.py",         "风机开关:默认关、只碰 PB0、幂等"),
     ("test_safety.py",      "安全闸门:每条判据的边界"),
     ("test_closed_loop.py", "闭环仿真:热模型 + 真实控制器"),
     ("test_ota_entry.py",   "OTA 入口:串口协议解析 + 复位链路"),
@@ -41,6 +42,7 @@ SUITE = [
     ("test_font_coverage.py", "字体覆盖:界面每个字都要有字形"),
     ("test_ui_config.py",   "界面配置:kk_ui 能否接受 App（黑屏排查）"),
     ("test_ui_layout.py",   "界面布局:渲染成位图 + 数字识别"),
+    ("test_digits_generated.py", "数字字模:入库文件必须等于生成脚本输出"),
     ("test_ec11_decode.py", "编码器解码:方向、抖动与按键消抖"),
 ]
 

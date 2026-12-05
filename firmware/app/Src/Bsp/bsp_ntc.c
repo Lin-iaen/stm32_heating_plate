@@ -35,12 +35,17 @@ typedef struct {
 } table_desc_t;
 
 /* 每档的元数据。table 长度、code 端点与末段跨度都来自 ntc.h 里的生成
- * 常量,与 ntc_table.c 由同一个脚本产出,避免两处手工维护而失配。 */
+ * 常量,与 ntc_table.c 由同一个脚本产出,避免两处手工维护而失配。
+ *
+ * series_ohm 必须与 tools/gen_ntc_table.py 的 RANGES 保持一致(实际装配值
+ * 100k/10k/1k)。它只用于诊断显示,不影响温度换算 —— 换算走的是查表数据,
+ * 表本身由生成脚本按同一组阻值算出。但两者不一致仍然要修:诊断打印出
+ * 一个与实际电路不符的阻值,会把排查引向错误方向。 */
 static const table_desc_t k_tables[NTC_RANGE_COUNT] = {
     { ntc_table_cold, NTC_TABLE_COLD_COUNT, NTC_TABLE_COLD_CODE_LO,
-      NTC_TABLE_COLD_CODE_HI, NTC_TABLE_COLD_LAST_SPAN, 101100u },
+      NTC_TABLE_COLD_CODE_HI, NTC_TABLE_COLD_LAST_SPAN, 111000u },
     { ntc_table_mid,  NTC_TABLE_MID_COUNT,  NTC_TABLE_MID_CODE_LO,
-      NTC_TABLE_MID_CODE_HI,  NTC_TABLE_MID_LAST_SPAN,   10100u },
+      NTC_TABLE_MID_CODE_HI,  NTC_TABLE_MID_LAST_SPAN,   11000u },
     { ntc_table_hot,  NTC_TABLE_HOT_COUNT,  NTC_TABLE_HOT_CODE_LO,
       NTC_TABLE_HOT_CODE_HI,  NTC_TABLE_HOT_LAST_SPAN,    1000u },
 };
@@ -147,11 +152,11 @@ ntc_status_t ntc_raw_to_temp(ntc_range_t range, uint16_t raw, int16_t *out_dc)
  * PA5 -> Q1 栅极(P-MOS),PA6 -> Q2 栅极。
  * 低电平 = 导通 = 短路它并联的那段电阻。
  *
- * 对应关系(见 ntc.h 的拓扑图):
- *   Q1 短路 R5 91K   Q2 短路 R6 9.1K
+ * 对应关系(见 bsp_ntc.h 的拓扑图):
+ *   Q1 短路 R5 100K   Q2 短路 R6 10K
  *
- *   COLD: Q1 关、Q2 关   串联 91K+9.1K+1K = 101.1K
- *   MID : Q1 开、Q2 关   串联     9.1K+1K =  10.1K
+ *   COLD: Q1 关、Q2 关   串联 100K+10K+1K = 111K
+ *   MID : Q1 开、Q2 关   串联     10K+1K =  11K
  *   HOT : Q2 开          串联          1K =   1K  (Q1 开或关都不影响)
  *
  * 默认(引脚浮空、10K 上拉)是 COLD,安全侧。
@@ -244,12 +249,48 @@ static void ntc_select(ntc_range_t range)
     }
 }
 
+/*
+ * 单次 ADC 转换。
+ *
+ * ============ 用 ADON 触发,不用 SWSTART ============
+ *
+ * 这块板子上的 MCU **SWSTART 不触发转换**:写 CR2 的 bit22 后,
+ * SR 恒为 0,EOC 永不置位,DR 一直停在旧值。而重写 ADON(bit0)
+ * 每写一次就完成一次转换 —— 实测连写 6 次,6 次都拿到 EOC=1 和
+ * 新的 DR(2021/2022,COLD 档室温的合理值)。
+ *
+ * 判据是同一块板、同一个会话内的直接对照:
+ *   SWSTART  -> SR=0x00, DR 冻结
+ *   ADON 重写 -> SR=0x12(EOC|STRT), DR 每次更新
+ *
+ * 这解释了一个坑了很久的现象:温度一直报"测温断",而分压电阻、NTC、
+ * MOS 换档实测全部正常。之前一度怀疑 ADC 时钟(36MHz 超规格)和
+ * 校准,都不是根因 —— 修了时钟、去掉校准之后依然读不出,直到发现
+ * 真正的原因是触发方式。
+ *
+ * 为什么要连续重写 ADON 而不是只写一次:ADON 保持为 1 时再写 1,
+ * 硬件仍会启动一次新的转换,这是 F1 上"写 ADON 启动转换"的行为。
+ *
+ * ============ 超时返回满量程 ============
+ *
+ * 等待 EOC 的 guard 是有界的,超时后**不能**返回 ADC_DR 里的值 ——
+ * 那是上一次转换遗留的旧数据,拿它当读数会把"ADC 没在工作"伪装成
+ * 一个看起来合法的数值(正是上面那个"读数恒为 65"的来源)。
+ *
+ * 所以超时一律返回满量程:它会被 ntc_raw_to_temp() 判成
+ * NTC_ERR_OPEN,即"读不到温度"。这比显示一个假的温度诚实得多。
+ */
 static uint16_t ntc_adc_once(void)
 {
-    ADC1->CR2 |= ADC_CR2_SWSTART;
-    {
-        uint32_t guard = 100000u;
-        while (!(ADC1->SR & ADC_SR_EOC) && --guard) { }
+    uint32_t guard = 100000u;
+
+    /* 重写 ADON 触发一次转换(ADON 已为 1,再写 1 即启动)。
+     * 保留读-改-写形式,避免清掉 CAL/其它位。 */
+    ADC1->CR2 |= ADC_CR2_ADON;
+    while (!(ADC1->SR & ADC_SR_EOC) && --guard) { }
+
+    if (guard == 0u) {
+        return 0x0FFFu;   /* 超时:按开路处理,绝不返回陈旧值 */
     }
     return (uint16_t)(ADC1->DR & 0x0FFFu);   /* 读 DR 同时清 EOC */
 }

@@ -87,6 +87,6 @@
 #define BL_VERSION_PATCH  4
 #define APP_VERSION_MAJOR 0
 #define APP_VERSION_MINOR  1
-#define APP_VERSION_PATCH  49
+#define APP_VERSION_PATCH  50
 
 #endif /* PROTOCOL_H */

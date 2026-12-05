@@ -146,11 +146,22 @@ void OLED_DrawBox(int16_t x, int16_t y, uint16_t w, uint16_t h)
 void OLED_DrawXBM(int16_t x, int16_t y, uint16_t w, uint16_t h,
                   const uint8_t *bitmap)
 {
-    /* XBM 列优先,字节内低位在上 */
-    for (uint16_t cx = 0; cx < w; ++cx) {
-        for (uint16_t row = 0; row < h; ++row) {
-            uint8_t b = bitmap[cx * ((h + 7) / 8) + row / 8];
-            if (b & (1 << (row % 8))) OLED_DrawPixel(x + cx, y + row);
+    /*
+     * 必须与生产代码一致。真实实现在 kk_oled_bitmap.c 的
+     * oled_xbm_pixel():**行优先**,stride=(w+7)/8,字节内低位在左。
+     *
+     * 这里曾经按"列优先(x*(h+7)/8 + row/8)"实现,而 hp_digits.c 生成的
+     * 字模恰好也是列优先 —— 两者一起错,测试就通过了;但真实固件用的
+     * 是行优先,屏幕上数字被画成无法辨认的乱码。桩函数必须照抄真实
+     * 实现的取位方式,否则测试验证的是它自己,而不是固件。
+     */
+    uint16_t stride = (uint16_t)((w + 7U) >> 3U);
+    for (uint16_t row = 0; row < h; ++row) {
+        for (uint16_t cx = 0; cx < w; ++cx) {
+            uint8_t b = bitmap[row * stride + (cx >> 3)];
+            if (b & (uint8_t)(1U << (cx & 7U))) {
+                OLED_DrawPixel((int16_t)(x + cx), (int16_t)(y + row));
+            }
         }
     }
 }
@@ -227,10 +238,11 @@ static uint8_t match_digit(int16_t x)
     for (uint8_t d = 0; d < 10; ++d) {
         int err = 0;
         bm = hp_digits[d];
+        /* 与 OLED_DrawXBM 的取位方式一致:行优先,stride=(20+7)/8=3。 */
         for (int cx = 0; cx < 20; ++cx) {
             for (int row = 0; row < 32; ++row) {
-                uint8_t b = bm[cx * 4 + row / 8];
-                int want = (b >> (row % 8)) & 1;
+                uint8_t b = bm[row * 3 + cx / 8];
+                int want = (b >> (cx % 8)) & 1;
                 int got  = g_fb[row][x + cx];
                 if (want != got) err++;
             }

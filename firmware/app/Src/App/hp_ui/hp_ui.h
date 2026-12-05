@@ -86,6 +86,15 @@ int16_t hp_ui_adjust_target(int16_t delta_dc);
 /** 当前用户设定的目标温度。 */
 int16_t hp_ui_target_dc(void);
 
+/**
+ * 风机当前是否被用户打开。
+ *
+ * 菜单里的 BOOL 项由 kk_ui 直接改绑定变量,**不产生事件** —— 所以
+ * main 要主动轮询这个值再下推到硬件。与语言/亮度不同,风机是运行时
+ * 开关,不落盘:重启后回到关闭。
+ */
+bool hp_ui_fan_on(void);
+
 /** 故障短名(4 字内),给 128×32 小屏显示用。 */
 const char *safety_fault_short(safety_fault_t f);
 

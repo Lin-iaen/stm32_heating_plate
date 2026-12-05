@@ -90,6 +90,18 @@ static const char *const s_text[HP_TXT_COUNT][2] = {
     [HP_TXT_FAULT_GENERIC]   = {"故障", "Fault"},
 
     [HP_TXT_NOT_AVAILABLE]   = {"--", "--"},
+
+    /*
+     * 风机。中英两列都是 "Fan":字库子集里没有"风""扇"等字形,
+     * 而"风机"里的"风"同样缺(实测 kk_font_ui_body)。唯一可用的
+     * 中文候选只有"机"一个字,凑不出词。
+     *
+     * 要显示中文需把缺的字补进 tools/font_charset.txt 并重新生成
+     * kk_fonts.c —— 但仓库里没有字体生成脚本,docs/界面与字体.md
+     * 也从未落地,所以这里先用英文。缺字不会报错,只会画空白,
+     * tests/test_font_coverage.py 就是为了拦住这种情况。
+     */
+    [HP_TXT_FAN]             = {"Fan", "Fan"},
 };
 
 static ui_lang_t s_lang = LANG_ZH;

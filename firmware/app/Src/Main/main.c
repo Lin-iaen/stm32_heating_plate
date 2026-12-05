@@ -39,6 +39,7 @@
 #include "bsp_display.h"
 #include "bsp_ntc.h"
 #include "bsp_heater.h"
+#include "bsp_fan.h"
 #include "heater.h"
 #include "safety.h"
 #include "controller.h"
@@ -121,6 +122,30 @@ static ctrl_state_t   s_ctrl;
  * 这个开关是编译期的,不是运行期的运行时变量 —— 避免"忘了关"。
  */
 #define HEATER_OUTPUT_ENABLED 0
+
+/*
+ * 风机状态下推。
+ *
+ * kk_ui 的 BOOL 菜单项由它**直接改写绑定变量**,不产生事件 —— 所以
+ * 没有"风扇被打开了"这种回调可等,只能每轮轮询。这里只在状态变化时
+ * 写寄存器,稳态下开销是一次布尔比较。
+ *
+ * 为什么不放在 ui_data_poll 里:那个函数有 100ms 节流(命令处理除外),
+ * 而风机是用户能立刻看到结果的执行机构,延迟一帧没意义。
+ *
+ * 风机与加热器不同,**没有安全兜底**:风扇失控最多把东西吹凉,
+ * 不会造成火灾,所以不需要像 PA8 那样做 force_off 或看门狗联动。
+ */
+static void fan_poll(void)
+{
+    static bool applied = false;
+    bool want = hp_ui_fan_on();
+
+    if (want != applied) {
+        bsp_fan_set(want);
+        applied = want;
+    }
+}
 
 static void control_poll(uint32_t now_ms)
 {
@@ -246,6 +271,7 @@ int main(void)
      */
     bsp_system_watchdog_start();
     heater_pin_force_off();
+    bsp_fan_init();           /* PB0 置低:风机默认停 */
 
     /*
      * 串口是 OTA 的入口,必须尽早就绪 —— 它不依赖任何其他外设,
@@ -287,6 +313,7 @@ int main(void)
         temp_poll(g_ticks);       /* 每 100ms 读一次温度 */
         ui_data_poll(g_ticks);    /* 业务状态推给 UI,处理 UI 命令 */
         ui_port_step(g_ticks);    /* 采样输入,再画一帧 */
+        fan_poll();               /* 菜单里的风机开关下推到 PB0 */
         control_poll(g_ticks);    /* 每 1s 跑一次安全判定与控制 */
         heater_poll(g_ticks);     /* 每 1ms 推进一次半周期节拍 */
 
